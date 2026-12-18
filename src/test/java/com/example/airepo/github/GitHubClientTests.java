@@ -12,6 +12,13 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -86,11 +93,52 @@ class GitHubClientTests {
         }
     }
 
+    @Test
+    void cachesOnlyTheImmutableTreeLookupOnRepeatResolution() throws IOException {
+        var trees = new AtomicInteger();
+        var calls = new AtomicInteger();
+        var cached = new AtomicReference<String>();
+        var cache = mock(GitHubTreeCache.class);
+        when(cache.find(REPOSITORY, COMMIT)).thenAnswer(call -> Optional.ofNullable(cached.get()));
+        doAnswer(call -> {
+            cached.set(call.getArgument(2));
+            return null;
+        }).when(cache).put(REPOSITORY, COMMIT, TREE);
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            calls.incrementAndGet();
+            switch (exchange.getRequestURI().getPath()) {
+                case PREFIX -> send(exchange, 200, "{\"private\":false,\"default_branch\":\"main\"}");
+                case PREFIX + "/commits/main" -> send(exchange, 200, "{\"sha\":\"" + COMMIT + "\"}");
+                default -> {
+                    trees.incrementAndGet();
+                    send(exchange, 200, "{\"tree\":{\"sha\":\"" + TREE + "\"}}");
+                }
+            }
+        });
+        server.start();
+        try {
+            var properties = new GitHubProperties(URI.create("https://api.github.com"), "",
+                    Duration.ofSeconds(4), Duration.ofSeconds(10), 20, 10, 10_000);
+            var client = new GitHubClient(properties, JsonMapper.builder().build(),
+                    URI.create("http://127.0.0.1:" + server.getAddress().getPort()), cache);
+
+            assertThat(client.resolve(REPOSITORY).treeSha()).isEqualTo(TREE);
+            assertThat(calls).hasValue(3);
+            assertThat(client.resolve(REPOSITORY).treeSha()).isEqualTo(TREE);
+            assertThat(calls).hasValue(5);
+            assertThat(trees).hasValue(1);
+        } finally {
+            server.stop(0);
+        }
+    }
+
     private static GitHubClient client(HttpServer server) {
         var properties = new GitHubProperties(URI.create("https://api.github.com"), "",
                 Duration.ofSeconds(4), Duration.ofSeconds(10), 20, 10, 10_000);
         return new GitHubClient(properties, JsonMapper.builder().build(),
-                URI.create("http://127.0.0.1:" + server.getAddress().getPort()));
+                URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
+                new GitHubTreeCache(null, false, Duration.ofMinutes(10)));
     }
 
     private static void send(HttpExchange exchange, int status, String body) throws IOException {

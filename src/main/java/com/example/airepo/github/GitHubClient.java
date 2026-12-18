@@ -35,16 +35,18 @@ public class GitHubClient {
     private final ObjectMapper mapper;
     private final HttpClient client;
     private final URI origin;
+    private final GitHubTreeCache cache;
 
     @Autowired
-    public GitHubClient(GitHubProperties properties, ObjectMapper mapper) {
-        this(properties, mapper, properties.baseUrl());
+    public GitHubClient(GitHubProperties properties, ObjectMapper mapper, GitHubTreeCache cache) {
+        this(properties, mapper, properties.baseUrl(), cache);
     }
 
-    GitHubClient(GitHubProperties properties, ObjectMapper mapper, URI origin) {
+    GitHubClient(GitHubProperties properties, ObjectMapper mapper, URI origin, GitHubTreeCache cache) {
         this.properties = properties;
         this.mapper = mapper;
         this.origin = origin;
+        this.cache = cache;
         client = HttpClient.newBuilder()
                 .connectTimeout(properties.connectTimeout())
                 .followRedirects(HttpClient.Redirect.NEVER)
@@ -59,7 +61,11 @@ public class GitHubClient {
         }
         String branch = requiredText(metadata, "default_branch");
         String commit = hash(requiredText(get(repo + "/commits/" + encode(branch)), "sha"));
-        String tree = hash(requiredText(get(repo + "/git/commits/" + commit).path("tree"), "sha"));
+        String tree = cache.find(repository, commit).orElseGet(() -> {
+            String resolved = hash(requiredText(get(repo + "/git/commits/" + commit).path("tree"), "sha"));
+            cache.put(repository, commit, resolved);
+            return resolved;
+        });
         return new Snapshot(branch, commit, tree);
     }
 

@@ -15,5 +15,11 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+  redis:
+    image: redis:7.4-alpine
+    profiles: [cache]
+    ports:
+      - "127.0.0.1:${ASKREPO_REDIS_PORT:-6379}:6379"
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
 volumes:
   postgres-data:
