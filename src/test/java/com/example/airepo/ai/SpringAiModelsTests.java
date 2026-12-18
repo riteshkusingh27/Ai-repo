@@ -7,6 +7,9 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.util.List;
 
@@ -31,6 +34,20 @@ class SpringAiModelsTests {
         assertThat(models.embed("code")).containsExactly(1, 2);
         assertThatThrownBy(() -> models.embed("bad")).isInstanceOf(ModelAccessException.class)
                 .hasMessageContaining("vector dimension");
+    }
+
+    @Test
+    void distinguishesRateLimitsFromRejectedRequestsAndRetriesTransportFailures() {
+        when(embeddings.embed(List.of("rate"))).thenThrow(new HttpClientErrorException(HttpStatus.TOO_MANY_REQUESTS));
+        when(embeddings.embed(List.of("missing"))).thenThrow(new HttpClientErrorException(HttpStatus.NOT_FOUND));
+        when(chat.call(any(Prompt.class))).thenThrow(new ResourceAccessException("socket timeout"));
+
+        assertThatThrownBy(() -> models.embed("rate")).isInstanceOfSatisfying(ModelAccessException.class,
+                fault -> assertThat(fault.isRetryable()).isTrue());
+        assertThatThrownBy(() -> models.embed("missing")).isInstanceOfSatisfying(ModelAccessException.class,
+                fault -> assertThat(fault.isRetryable()).isFalse());
+        assertThatThrownBy(() -> models.answer("Use context.", "Where is the code?"))
+                .isInstanceOfSatisfying(ModelAccessException.class, fault -> assertThat(fault.isRetryable()).isTrue());
     }
 
     @Test

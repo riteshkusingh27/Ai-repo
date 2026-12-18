@@ -1,0 +1,46 @@
+{
+  "repository": "https://github.com/octocat/Spoon-Knife",
+  "k": 2,
+  "questions": [
+    {
+      "question": "What is the title of the example page?",
+      "expected": [
+        {
+          "path": "index.html",
+          "start": 6,
+          "end": 6
+        }
+      ]
+    },
+    {
+      "question": "What stylesheet does the page load?",
+      "expected": [
+        {
+          "path": "index.html",
+          "start": 7,
+          "end": 7
+        }
+      ]
+    },
+    {
+      "question": "How wide is the octocat image under #octocat?",
+      "expected": [
+        {
+          "path": "styles.css",
+          "start": 6,
+          "end": 10
+        }
+      ]
+    },
+    {
+      "question": "Which font families does the paragraph use?",
+      "expected": [
+        {
+          "path": "styles.css",
+          "start": 12,
+          "end": 17
+        }
+      ]
+    }
+  ]
+}

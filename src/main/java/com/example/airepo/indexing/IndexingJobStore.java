@@ -125,7 +125,7 @@ class IndexingJobStore {
         jdbc.sql("""
                 UPDATE repository_snapshots SET status = :status,
                     embedding_model = :model,
-                    ready_at = CASE WHEN :status = 'READY' THEN COALESCE(ready_at, CURRENT_TIMESTAMP) END
+                    ready_at = CASE WHEN :status = 'READY' THEN CURRENT_TIMESTAMP END
                 WHERE id = :snapshot
                 """).param("status", status.name()).param("snapshot", snapshot)
                 .param("model", embeddingModel, java.sql.Types.VARCHAR).update();
