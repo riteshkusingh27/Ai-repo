@@ -22,6 +22,18 @@ public class SearchSnapshotResolver {
         this.model = model;
     }
 
+    public SearchSnapshot pinned(UUID repository, UUID snapshot) {
+        var source = repositories.get(repository);
+        return jdbc.sql("""
+                SELECT commit_sha FROM repository_snapshots
+                WHERE id = :snapshot AND repository_id = :repository AND status = 'READY' AND embedding_model = :model
+                """).param("snapshot", snapshot).param("repository", repository).param("model", model.modelKey())
+                .query(String.class).optional().map(commit -> new SearchSnapshot(snapshot, repository,
+                        source.owner(), source.name(), commit))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
+                        "The conversation snapshot is unavailable for the configured embedding model."));
+    }
+
     public SearchSnapshot active(UUID repository) {
         var source = repositories.get(repository);
         return jdbc.sql("""
