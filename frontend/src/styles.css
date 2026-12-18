@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+:root {
+  color: #eeedf2;
+  background: #11141c;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+  font-synthesis: none;
+  --muted: #a6a9ba;
+  --panel: #191d28;
+  --line: #2b3040;
+  --accent: #c7b8ff;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+button, input, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+a { color: var(--accent); text-decoration: none; }
+button, .button { border: 1px solid #444959; border-radius: 7px; background: #242938; color: #eeeef4; padding: 8px 13px; font-size: .875rem; cursor: pointer; text-align: center; }
+button:hover:not(:disabled), .button:hover { background: #323849; }
+button:disabled { opacity: .55; cursor: default; }
+button.primary, .button.primary { color: #19132c; background: #c7b8ff; border-color: #c7b8ff; font-weight: 650; }
+button.primary:hover:not(:disabled) { background: #dccfff; }
+button.subtle { background: transparent; border-color: transparent; color: var(--muted); }
+button.danger { color: #ffadb0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.topbar { height: 68px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(18px, 5vw, 60px); background: #151821; }
+.brand { font-size: 1.38rem; color: #f3f3f9; letter-spacing: -.06em; font-weight: 760; }
+.brand span { color: var(--accent); }
+.connection { font-size: .79rem; color: var(--muted); display: inline-flex; gap: 7px; align-items: center; }
+.connection::before { content: ""; display: block; width: 7px; height: 7px; border-radius: 50%; background: #b7a58b; }
+.connection.online::before { background: #80d0aa; }
+.workspace { max-width: 1050px; margin: auto; padding: 56px clamp(18px, 5vw, 50px) 64px; }
+h1, h2, h3, p { margin-top: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 665; letter-spacing: -.055em; margin-bottom: 12px; }
+h2 { font-size: 1.18rem; font-weight: 650; }
+.muted { color: var(--muted); }
+.notice { color: var(--muted); border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 13px 15px; margin: 12px 0; }
+.notice.error { color: #ffb8bd; border-color: #773d49; background: #321f29; }
+input, textarea { background: #11141c; color: #f3f3fa; border: 1px solid #3b4054; border-radius: 7px; padding: 10px 12px; min-width: 0; width: 100%; }
+input::placeholder, textarea::placeholder { color: #9da0b2; }
+label { font-size: .875rem; color: #dcdaea; }
+code { font-family: "Cascadia Code", Consolas, monospace; }
