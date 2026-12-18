@@ -15,10 +15,10 @@ import java.util.UUID;
 class SearchController {
 
     private final SearchSnapshotResolver snapshots;
-    private final SemanticSearchService search;
+    private final HybridSearchService search;
     private final SearchProperties properties;
 
-    SearchController(SearchSnapshotResolver snapshots, SemanticSearchService search, SearchProperties properties) {
+    SearchController(SearchSnapshotResolver snapshots, HybridSearchService search, SearchProperties properties) {
         this.snapshots = snapshots;
         this.search = search;
         this.properties = properties;
@@ -27,6 +27,7 @@ class SearchController {
     @PostMapping
     List<SearchResult> search(@PathVariable UUID id, @Valid @RequestBody SearchRequest request) {
         int limit = request.limit() == null ? properties.defaultLimit() : request.limit();
-        return search.search(snapshots.active(id), request.query(), limit);
+        return search.search(snapshots.active(id), request.query(), limit,
+                request.mode() == null ? SearchMode.HYBRID : request.mode());
     }
 }
