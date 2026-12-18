@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import { api, type Health } from './api'
 import { Notice } from './Notice'
 import { Repositories } from './Repositories'
+import { ChatRoute } from './Chat'
 
 export function App() {
   const [health, setHealth] = useState<Health>()
@@ -23,6 +24,7 @@ export function App() {
       {error && <div className="connection-error"><Notice kind="error">{error}</Notice></div>}
       <Routes>
         <Route path="/" element={<Repositories />} />
+        <Route path="/repositories/:id/chat" element={<ChatRoute />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </main>
