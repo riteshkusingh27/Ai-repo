@@ -1,10 +1,12 @@
 package com.example.airepo.indexing;
 
+import com.example.airepo.ai.ModelAccessException;
 import com.example.airepo.chunking.ChunkService;
 import com.example.airepo.github.GitHubClient;
 import com.example.airepo.github.GitHubException;
 import com.example.airepo.ingestion.RepositoryIngestionService;
 import com.example.airepo.repository.GitHubRepositoryUrl;
+import com.example.airepo.search.EmbeddingIndex;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -25,14 +27,16 @@ class IndexingWorker {
     private final GitHubClient github;
     private final RepositoryIngestionService ingestion;
     private final ChunkService chunks;
+    private final EmbeddingIndex embeddings;
 
     IndexingWorker(IndexingJobStore jobs, JdbcClient jdbc, GitHubClient github,
-                   RepositoryIngestionService ingestion, ChunkService chunks) {
+                   RepositoryIngestionService ingestion, ChunkService chunks, EmbeddingIndex embeddings) {
         this.jobs = jobs;
         this.jdbc = jdbc;
         this.github = github;
         this.ingestion = ingestion;
         this.chunks = chunks;
+        this.embeddings = embeddings;
     }
 
     @Scheduled(fixedDelayString = "${askrepo.worker.delay-ms:1000}")
@@ -50,20 +54,28 @@ class IndexingWorker {
             }
             var git = github.resolve(repository.get());
             var snapshot = jobs.snapshot(job, git);
-            if (snapshot.status().equals("READY") || snapshot.status().equals("INGESTED")) {
-                jobs.complete(job, snapshot.id(), IndexingStatus.valueOf(snapshot.status()));
-                return;
+            if (!embeddings.ready(snapshot.id())) {
+                int processed = 0;
+                int skipped = 0;
+                if (!snapshot.status().equals("READY") && !snapshot.status().equals("INGESTED")) {
+                    var result = ingestion.ingest(snapshot.id(), repository.get(), git, () -> jobs.renew(job));
+                    processed = result.files().size();
+                    skipped = result.skipped();
+                    jobs.progress(job, "CHUNKING", processed, skipped);
+                    for (var file : result.files()) {
+                        jobs.renew(job);
+                        chunks.generate(file);
+                    }
+                    jobs.markIngested(job, snapshot.id());
+                }
+                jobs.progress(job, "EMBEDDING", processed, skipped);
+                embeddings.index(snapshot.id(), () -> jobs.renew(job));
             }
-
-            var result = ingestion.ingest(snapshot.id(), repository.get(), git, () -> jobs.renew(job));
-            jobs.progress(job, "CHUNKING", result.files().size(), result.skipped());
-            for (var file : result.files()) {
-                jobs.renew(job);
-                chunks.generate(file);
-            }
-            jobs.complete(job, snapshot.id(), IndexingStatus.INGESTED);
+            jobs.complete(job, snapshot.id(), IndexingStatus.READY, embeddings.modelKey());
         } catch (IndexingJobStore.LostClaim exception) {
             LOG.debug("Indexing lease expired for job {}.", job.id());
+        } catch (ModelAccessException exception) {
+            jobs.fail(job, exception.getReason(), exception.isRetryable());
         } catch (GitHubException exception) {
             jobs.fail(job, exception.getMessage(), exception.isRetryable());
         } catch (IllegalArgumentException exception) {

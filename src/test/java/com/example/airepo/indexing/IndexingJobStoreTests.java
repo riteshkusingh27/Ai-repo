@@ -48,7 +48,7 @@ class IndexingJobStoreTests {
         var git = new GitHubClient.Snapshot("main", "a".repeat(40), "b".repeat(40));
         var snapshot = jobs.snapshot(recovered, git);
         assertThat(jobs.snapshot(recovered, git).id()).isEqualTo(snapshot.id());
-        jobs.complete(recovered, snapshot.id(), IndexingStatus.INGESTED);
+        jobs.complete(recovered, snapshot.id(), IndexingStatus.INGESTED, null);
         assertThat(jobs.latest(repository.id()).status()).isEqualTo(IndexingStatus.INGESTED);
     }
 }

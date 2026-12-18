@@ -112,13 +112,23 @@ class IndexingJobStore {
     }
 
     @Transactional
-    public void complete(IndexingJob job, UUID snapshot, IndexingStatus status) {
+    public void markIngested(IndexingJob job, UUID snapshot) {
+        renew(job);
+        jdbc.sql("""
+                UPDATE repository_snapshots SET status = 'INGESTED' WHERE id = :snapshot AND status <> 'READY'
+                """).param("snapshot", snapshot).update();
+    }
+
+    @Transactional
+    public void complete(IndexingJob job, UUID snapshot, IndexingStatus status, String embeddingModel) {
         renew(job);
         jdbc.sql("""
                 UPDATE repository_snapshots SET status = :status,
+                    embedding_model = :model,
                     ready_at = CASE WHEN :status = 'READY' THEN COALESCE(ready_at, CURRENT_TIMESTAMP) END
                 WHERE id = :snapshot
-                """).param("status", status.name()).param("snapshot", snapshot).update();
+                """).param("status", status.name()).param("snapshot", snapshot)
+                .param("model", embeddingModel, java.sql.Types.VARCHAR).update();
         jdbc.sql("""
                 UPDATE indexing_jobs SET status = :status, stage = 'COMPLETE', finished_at = CURRENT_TIMESTAMP,
                     claim_token = NULL, lease_expires_at = NULL, last_error = NULL WHERE id = :job
