@@ -1,0 +1,8 @@
+.git
+.idea
+.env
+.env.*
+target/
+frontend/
+deploy/
+ops/

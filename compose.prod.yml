@@ -1,0 +1,41 @@
+services:
+  postgres:
+    ports: !reset []
+  backend:
+    build:
+      context: .
+    init: true
+    environment:
+      SPRING_PROFILES_ACTIVE: production
+      ASKREPO_BIND_ADDRESS: 0.0.0.0
+      ASKREPO_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-askrepo}
+      POSTGRES_USER: ${POSTGRES_USER:-askrepo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      ASKREPO_SECURE_COOKIES: "true"
+      ASKREPO_GITHUB_TOKEN: ${ASKREPO_GITHUB_TOKEN:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      ASKREPO_CHAT_MODEL: ${ASKREPO_CHAT_MODEL:-qwen2.5-coder:0.5b}
+      ASKREPO_AI_EMBEDDING_MODEL: ${ASKREPO_AI_EMBEDDING_MODEL:-nomic-embed-text:v1.5}
+      ASKREPO_AI_EMBEDDING_REVISION: ${ASKREPO_AI_EMBEDDING_REVISION:-v1.5}
+      ASKREPO_AI_DIMENSIONS: ${ASKREPO_AI_DIMENSIONS:-768}
+      ASKREPO_CACHE_ENABLED: ${ASKREPO_CACHE_ENABLED:-false}
+      ASKREPO_REDIS_HOST: ${ASKREPO_REDIS_HOST:-redis}
+      ASKREPO_REDIS_PORT: ${ASKREPO_REDIS_PORT:-6379}
+      ASKREPO_REDIS_PASSWORD: ${ASKREPO_REDIS_PASSWORD:-}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    depends_on:
+      postgres:
+        condition: service_healthy
+  frontend:
+    build:
+      context: frontend
+    init: true
+    ports:
+      - "${ASKREPO_HTTPS_BIND:-127.0.0.1}:${ASKREPO_HTTPS_PORT:-8443}:8443"
+    volumes:
+      - ./deploy/nginx.tls.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${ASKREPO_TLS_DIR:?Set ASKREPO_TLS_DIR to the local certificate directory}:/etc/askrepo/tls:ro
+    depends_on:
+      backend:
+        condition: service_healthy
