@@ -61,12 +61,13 @@ jobs:
     timeout-minutes: 20
     env:
       POSTGRES_PASSWORD: ephemeral-ci-only
-      ASKREPO_TLS_DIR: ${{ runner.temp }}/askrepo-tls
       ASKREPO_HTTPS_PORT: "18443"
     steps:
       - uses: actions/checkout@v5
       - name: Create a localhost certificate
         run: |
+          ASKREPO_TLS_DIR="$RUNNER_TEMP/askrepo-tls"
+          printf 'ASKREPO_TLS_DIR=%s\n' "$ASKREPO_TLS_DIR" >> "$GITHUB_ENV"
           mkdir -p "$ASKREPO_TLS_DIR"
           openssl req -x509 -newkey rsa:2048 -sha256 -days 1 -nodes \
             -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 \
