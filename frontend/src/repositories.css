@@ -1,0 +1,17 @@
+.register-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 19px; margin: 28px 0 22px; }
+.register-input { display: flex; gap: 10px; margin-top: 8px; }
+.register-input button { white-space: nowrap; }
+.repository-list { display: grid; gap: 10px; }
+.repository-card { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 17px; display: flex; gap: 15px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.repository-info { min-width: 0; }
+.repository-name { color: #eeedf7; font-weight: 680; overflow-wrap: anywhere; }
+.repository-name:hover { text-decoration: underline; }
+.status { margin-left: 10px; color: #c0b7d4; background: #303045; font-size: .74rem; border-radius: 15px; padding: 3px 8px; text-transform: capitalize; display: inline-block; }
+.status-ready { color: #a7e6c4; background: #203b35; }
+.status-failed { color: #ffb8bd; background: #4c2634; }
+.status-indexing { color: #e4d6a6; background: #3b3528; }
+.repository-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.counts, .job-error { font-size: .78rem; margin-bottom: 0; margin-top: 7px; }
+.job-error { color: #ffb8bd; }
+.connection-error { max-width: 1050px; margin: auto; padding: 0 clamp(18px, 5vw, 50px); }
+@media (max-width: 560px) { .register-input { display: grid; } .repository-card { display: grid; } }

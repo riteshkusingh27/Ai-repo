@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import { api, type Health } from './api'
 import { Notice } from './Notice'
+import { Repositories } from './Repositories'
 
 export function App() {
   const [health, setHealth] = useState<Health>()
@@ -19,10 +20,9 @@ export function App() {
       <span className={health ? 'connection online' : 'connection'}>{health ? 'Backend connected' : 'Connecting'}</span>
     </header>
     <main>
+      {error && <div className="connection-error"><Notice kind="error">{error}</Notice></div>}
       <Routes>
-        <Route path="/" element={<section className="workspace"><h1>Repositories</h1>
-          {error ? <Notice kind="error">{error}</Notice> : <Notice>{health ? 'AskRepo backend is ready.' : 'Checking backend health…'}</Notice>}
-        </section>} />
+        <Route path="/" element={<Repositories />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </main>
