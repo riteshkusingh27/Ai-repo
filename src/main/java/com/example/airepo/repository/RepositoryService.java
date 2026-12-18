@@ -1,5 +1,7 @@
 package com.example.airepo.repository;
 
+import com.example.airepo.auth.CurrentAccount;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -28,7 +30,7 @@ public class RepositoryService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
         }
         try {
-            return RepositoryResponse.from(store.saveAndFlush(new RegisteredRepository(url)));
+            return RepositoryResponse.from(store.saveAndFlush(new RegisteredRepository(url, CurrentAccount.require())));
         } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This repository is already registered.", exception);
         }
@@ -36,7 +38,7 @@ public class RepositoryService {
 
     @Transactional(readOnly = true)
     public List<RepositoryResponse> list() {
-        return store.findAll(Sort.by(Sort.Direction.DESC, "createdAt")).stream()
+        return store.findAllByAccountId(CurrentAccount.require(), Sort.by(Sort.Direction.DESC, "createdAt")).stream()
                 .map(RepositoryResponse::from)
                 .toList();
     }
@@ -52,7 +54,7 @@ public class RepositoryService {
     }
 
     private RegisteredRepository find(UUID id) {
-        return store.findById(id)
+        return store.findByIdAndAccountId(id, CurrentAccount.require())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Repository not found."));
     }
 }

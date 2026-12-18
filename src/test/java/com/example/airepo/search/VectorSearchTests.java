@@ -6,6 +6,9 @@ import com.example.airepo.chunking.ChunkService;
 import com.example.airepo.ingestion.ContentHash;
 import com.example.airepo.ingestion.SourceFile;
 import com.example.airepo.repository.RepositoryService;
+import com.example.airepo.testsupport.TestAccount;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,6 +38,16 @@ class VectorSearchTests {
     @Autowired private EmbeddingIndex embeddings;
     @Autowired private SearchSnapshotResolver snapshots;
     @Autowired private SemanticSearchService search;
+
+    @BeforeEach
+    void signInAsAnAccount() {
+        TestAccount.signIn(jdbc);
+    }
+
+    @AfterEach
+    void clearAccount() {
+        TestAccount.clear();
+    }
 
     @Test
     void indexesVectorsIdempotentlyAndSearchesOnlyTheRequestedRepository() {

@@ -2,6 +2,9 @@ package com.example.airepo.chat;
 
 import com.example.airepo.ai.ModelProperties;
 import com.example.airepo.repository.RepositoryService;
+import com.example.airepo.testsupport.TestAccount;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +30,16 @@ class ConversationPersistenceTests {
     @Autowired private RepositoryService repositories;
     @Autowired private ModelProperties model;
     @Autowired private JdbcClient jdbc;
+
+    @BeforeEach
+    void signInAsAnAccount() {
+        TestAccount.signIn(jdbc);
+    }
+
+    @AfterEach
+    void clearAccount() {
+        TestAccount.clear();
+    }
 
     @Test
     void pinsSnapshotPersistsSourcesAndPreventsCrossRepositoryAccess() {

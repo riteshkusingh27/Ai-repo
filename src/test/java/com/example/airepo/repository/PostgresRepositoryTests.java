@@ -1,5 +1,8 @@
 package com.example.airepo.repository;
 
+import com.example.airepo.testsupport.TestAccount;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +24,16 @@ class PostgresRepositoryTests {
 
     @Autowired
     private JdbcClient jdbc;
+
+    @BeforeEach
+    void signInAsAnAccount() {
+        TestAccount.signIn(jdbc);
+    }
+
+    @AfterEach
+    void clearAccount() {
+        TestAccount.clear();
+    }
 
     @Test
     void migratesTheIndexingSchemaAndStoresNormalizedRepositories() {

@@ -17,6 +17,9 @@ public class RegisteredRepository {
     @Id
     private UUID id;
 
+    @Column(name = "account_id")
+    private UUID accountId;
+
     private String owner;
     private String name;
 
@@ -32,8 +35,9 @@ public class RegisteredRepository {
     protected RegisteredRepository() {
     }
 
-    RegisteredRepository(GitHubRepositoryUrl url) {
+    RegisteredRepository(GitHubRepositoryUrl url, UUID accountId) {
         id = UUID.randomUUID();
+        this.accountId = accountId;
         owner = url.owner();
         name = url.name();
         canonicalUrl = url.canonicalUrl();
