@@ -1,0 +1,57 @@
+name: AskRepo CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:1.0.0-pg17
+        env:
+          POSTGRES_DB: askrepo
+          POSTGRES_USER: askrepo
+          POSTGRES_PASSWORD: ephemeral-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U askrepo -d askrepo"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    env:
+      POSTGRES_DB: askrepo
+      POSTGRES_USER: askrepo
+      POSTGRES_PASSWORD: ephemeral-ci-only
+      ASKREPO_RUN_DB_TESTS: "true"
+      ASKREPO_WORKER_ENABLED: "false"
+      JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: ./mvnw -B verify
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
