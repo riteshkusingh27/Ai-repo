@@ -38,6 +38,7 @@ class VectorSearchTests {
     @Autowired private EmbeddingIndex embeddings;
     @Autowired private SearchSnapshotResolver snapshots;
     @Autowired private SemanticSearchService search;
+    @Autowired private KeywordSearchService keyword;
 
     @BeforeEach
     void signInAsAnAccount() {
@@ -72,6 +73,17 @@ class VectorSearchTests {
                 });
     }
 
+    @Test
+    void keywordSearchKeepsHtmlTagsAndScopesMatchesByRepository() {
+        var first = repositories.register("https://github.com/askrepo-integration/html-first");
+        var second = repositories.register("https://github.com/askrepo-integration/html-second");
+        source(first.id(), "index.html", "<title>First page</title>");
+        source(second.id(), "other.html", "<title>Other page</title>");
+
+        assertThat(keyword.search(snapshots.active(first.id()), "title", 5))
+                .extracting(SearchResult::filePath).containsExactly("index.html");
+    }
+
     private UUID source(UUID repository, String path, String content) {
         UUID snapshot = UUID.randomUUID();
         UUID file = UUID.randomUUID();
@@ -82,11 +94,16 @@ class VectorSearchTests {
                 .param("model", embeddings.modelKey()).update();
         jdbc.sql("""
                 INSERT INTO source_files(id, snapshot_id, path, language, content_hash, content, size_bytes)
-                VALUES (:id, :snapshot, :path, 'Java', :hash, :data, :size)
+                VALUES (:id, :snapshot, :path, :language, :hash, :data, :size)
                 """).param("id", file).param("snapshot", snapshot).param("path", path)
+                .param("language", language(path))
                 .param("hash", ContentHash.sha256(content)).param("data", content).param("size", content.length()).update();
-        chunks.generate(new SourceFile(file, path, "Java", content));
+        chunks.generate(new SourceFile(file, path, language(path), content));
         return snapshot;
+    }
+
+    private static String language(String path) {
+        return path.endsWith(".html") ? "HTML" : "Java";
     }
 
     @TestConfiguration(proxyBeanMethods = false)

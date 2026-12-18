@@ -106,6 +106,7 @@ A JWT-based service validates the signature and expiry of an access token and us
 | `ASKREPO_GITHUB_TOKEN` | Optional token for GitHub API limits |
 | `OLLAMA_BASE_URL`, `ASKREPO_CHAT_MODEL` | Ollama endpoint and chat model |
 | `ASKREPO_AI_EMBEDDING_MODEL`, `ASKREPO_AI_EMBEDDING_REVISION`, `ASKREPO_AI_DIMENSIONS` | Embedding configuration and fingerprint |
+| `ASKREPO_AI_CONNECT_TIMEOUT`, `ASKREPO_AI_READ_TIMEOUT` | HTTP timeouts for the AI provider |
 | `ASKREPO_CACHE_ENABLED`, `ASKREPO_REDIS_HOST`, `ASKREPO_REDIS_PORT`, `ASKREPO_REDIS_PASSWORD` | Optional Redis cache |
 | `ASKREPO_BIND_ADDRESS`, `ASKREPO_SECURE_COOKIES` | HTTP bind address and TLS cookie mode |
 | `ASKREPO_TLS_DIR`, `ASKREPO_HTTPS_BIND`, `ASKREPO_HTTPS_PORT` | TLS certificate directory and release listener |
@@ -129,6 +130,16 @@ npm run build
 Enable the database tests only against an isolated development database. They use real PostgreSQL and pgvector and fixture models instead of requiring paid calls. Individual AI and streaming tests exercise provider adapters and fragmented SSE parsing. The optional opt-in run below measures real outputs against the small, manually labeled Spoon-Knife dataset. Index that repository, set `ASKREPO_REPOSITORY_ID`, `ASKREPO_EVAL_EMAIL`, and `ASKREPO_EVAL_PASSWORD`, then run `node ops/evaluate.mjs`. It reports recall, mean reciprocal rank, request latency, and citation precision. Review groundedness manually against the linked lines. `ops/explain-search.sql` provides PostgreSQL execution plans for a selected snapshot.
 
 The local verification run passed 30 backend tests and two frontend tests, and Vite generated a production bundle. In the GitHub HTTP fixture, resolving a repository took three API requests on a cold cache and two when reusing the immutable tree identifier.
+
+The authenticated localhost smoke test indexed three files from the [Spoon-Knife snapshot](https://github.com/octocat/Spoon-Knife/tree/d0dd1f61b33d64e29d8bc1372a94ef6a2fee76a9), returned a commit-pinned citation for `index.html`, and persisted the exchange. The following retrieval baseline used deterministic fixture embeddings, four questions, and a limit of two results.
+
+| Mode | Recall@2 | MRR | Mean request time |
+| --- | --- | --- | --- |
+| Semantic | 1.00 | 1.000 | 587 ms |
+| Keyword | 0.50 | 0.500 | 733 ms |
+| Hybrid | 1.00 | 0.875 | 1,244 ms |
+
+The PostgreSQL execution plan used the ready-snapshot index and the cosine HNSW index for the 768-dimensional query. The baseline keyword plan also exposed a missed lookup for the HTML `title` tag. Migration V7 adds normalized terms to retain tags and code symbols, and regenerates stored keyword data for existing snapshots.
 
 ## Containers and backups
 
