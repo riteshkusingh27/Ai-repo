@@ -44,6 +44,10 @@ class AuthSecurityTests {
                                 """))
                 .andExpect(status().isCreated()).andReturn().getResponse();
         String path = Objects.requireNonNull(created.getHeader("Location"));
+        assertThat(created.getCookie("XSRF-TOKEN")).isNull();
+        mvc.perform(post(path + "/index").cookie(primary.access(), primary.csrf().cookie())
+                        .header("X-XSRF-TOKEN", primary.csrf().token()))
+                .andExpect(status().isAccepted());
         mvc.perform(get(path).cookie(primary.access())).andExpect(status().isOk());
         mvc.perform(get(path).cookie(other.access())).andExpect(status().isNotFound());
         assertThat(mvc.perform(get("/api/v1/repositories").cookie(other.access())).andReturn().getResponse()

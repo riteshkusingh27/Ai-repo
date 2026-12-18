@@ -17,7 +17,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -59,7 +59,8 @@ class SecurityConfiguration {
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, exception) -> problem(response, 401, "Sign in to access AskRepo."))
                         .accessDeniedHandler((request, response, exception) -> problem(response, 403, "The request was denied.")))
-                .addFilterBefore(new SessionFilter(auth, cookies), AnonymousAuthenticationFilter.class)
+                // Login and logout rotate CSRF cookies. Per-request session lookup must not trigger login hooks.
+                .addFilterBefore(new SessionFilter(auth, cookies), AuthorizationFilter.class)
                 .build();
     }
 
