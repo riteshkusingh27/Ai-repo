@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Markdown from 'react-markdown'
-import { api, type ChatAnswer, type Citation, type Conversation, type Message, type MessagePage, type Repository } from './api'
+import { api, type Citation, type Conversation, type Message, type MessagePage, type Repository } from './api'
 import { Notice } from './Notice'
+import { streamChat } from './sse'
 import './chat.css'
 
 export function ChatRoute() {
@@ -100,16 +101,20 @@ function Chat({ repositoryId: id }: { repositoryId: string }) {
     setQuestion('')
     setError('')
     const localId = -Date.now()
-    setMessages(prior => [...prior, { sequence: localId, role: 'USER', content: text, sources: [] }])
+    const assistantId = localId - 1
+    setMessages(prior => [...prior, { sequence: localId, role: 'USER', content: text, sources: [] },
+      { sequence: assistantId, role: 'ASSISTANT', content: '', sources: [] }])
     try {
-      const answer = await api<ChatAnswer>(prefix + '/chat', {
-        method: 'POST', body: JSON.stringify({ question: text, conversationId: selected }), signal: controller.signal,
+      const answer = await streamChat(prefix + '/chat', text, selected, controller.signal, fragment => {
+        setMessages(prior => prior.map(message => message.sequence === assistantId
+          ? { ...message, content: message.content + fragment } : message))
       })
-      setMessages(prior => [...prior, { sequence: localId - 1, role: 'ASSISTANT', content: answer.answer, sources: answer.sources }])
+      setMessages(prior => prior.map(message => message.sequence === assistantId
+        ? { ...message, content: answer.answer, sources: answer.sources } : message))
       requestAnimationFrame(() => endOfThread.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }))
     } catch (failure) {
       if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'Could not answer the question.')
-      setMessages(prior => prior.filter(message => message.sequence !== localId))
+      setMessages(prior => prior.filter(message => message.sequence !== localId && message.sequence !== assistantId))
       setQuestion(text)
     } finally {
       sendController.current = null
@@ -157,7 +162,9 @@ function Chat({ repositoryId: id }: { repositoryId: string }) {
         <label className="sr-only" htmlFor="question">Ask about the repository</label>
         <textarea id="question" rows={2} maxLength={1000} value={question} onChange={event => setQuestion(event.target.value)}
           onKeyDown={submitWithEnter} placeholder="Ask about your code…" disabled={busy || loadingMessages} />
-        <button className="primary" disabled={busy || loadingMessages || !question.trim()}>Send</button>
+        {busy && sendController.current
+          ? <button type="button" onClick={() => sendController.current?.abort()}>Stop</button>
+          : <button className="primary" disabled={busy || loadingMessages || !question.trim()}>Send</button>}
       </form>}
     </section>
   </div>
